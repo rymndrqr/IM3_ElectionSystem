@@ -12,7 +12,7 @@ if(isset($_GET['success'])) {
           </div>';
 }
 if(isset($_GET['error'])) {
-    echo '<div class="alert alert-error" style="background: #fed7d7; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; border-left: 4px solid #ef476f;">
+    echo '<div class="alert alert-error" style="background: #fed8d7; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; border-left: 4px solid #ef476f;">
             <i class="fas fa-exclamation-circle"></i> ' . htmlspecialchars($_GET['error']) . '
           </div>';
 }
@@ -52,79 +52,82 @@ $totalVotes = $db->query("SELECT COUNT(*) as total FROM ballots")->fetch()['tota
             <span class="badge badge-info">Total Votes Cast: <?php echo $totalVotes; ?></span>
         </div>
     </div>
-    
+
     <?php if($currentElection): ?>
-        <div class="card-body">
-            <div style="background: #ebf8ff; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem;">
-                <strong><i class="fas fa-info-circle"></i> Election Details:</strong><br>
-                <?php echo htmlspecialchars($currentElection['title']); ?> - 
-                Ends on <?php echo date('F d, Y g:i A', strtotime($currentElection['end_date'])); ?>
-            </div>
-            
-            <?php if(count($availableVoters) > 0): ?>
-                <form id="votingForm" action="process_ballot.php" method="POST" onsubmit="return confirm('Are you sure you want to cast your vote? This action cannot be undone!')">
-                    <input type="hidden" name="action" value="cast">
-                    <input type="hidden" name="election_id" value="<?php echo $currentElection['id']; ?>">
-                    
-                    <div class="form-group">
-                        <label>Select Your Name *</label>
-                        <select name="voter_id" class="form-control" required>
-                            <option value="">-- Choose your name --</option>
-                            <?php foreach($availableVoters as $voter): ?>
-                                <option value="<?php echo $voter['id']; ?>">
-                                    <?php echo htmlspecialchars($voter['first_name'] . ' ' . $voter['last_name']); ?> (ID: <?php echo $voter['voter_id']; ?>)
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    
-                    <?php foreach($candidatesByPosition as $position => $positionCandidates): ?>
-                    <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; margin-bottom: 1rem;">
-                        <h3 style="margin-bottom: 1rem; color: #2d3748;">
-                            <i class="fas fa-user-check"></i> <?php echo htmlspecialchars($position); ?>
-                        </h3>
-                        <div class="form-group">
-                            <label>Select your candidate *</label>
-                            <select name="candidate_<?php echo str_replace(' ', '_', $position); ?>" class="form-control" required>
-                                <option value="">-- Choose candidate --</option>
-                                <?php foreach($positionCandidates as $candidate): ?>
-                                    <option value="<?php echo $candidate['id']; ?>">
-                                        #<?php echo $candidate['candidate_number']; ?> - 
-                                        <?php echo htmlspecialchars($candidate['first_name'] . ' ' . $candidate['last_name']); ?> 
-                                        (<?php echo htmlspecialchars($candidate['party_affiliation'] ?? 'Independent'); ?>)
-                                        - "<?php echo htmlspecialchars($candidate['campaign_slogan'] ?? 'Vote wisely'); ?>"
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                    </div>
+    <div class="card-body">
+        <div style="background: #ebf8ff; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem;">
+            <strong><i class="fas fa-info-circle"></i> Election Details:</strong><br>
+            <?php echo htmlspecialchars($currentElection['title']); ?> -
+            Ends on <?php echo date('F d, Y g:i A', strtotime($currentElection['end_date'])); ?>
+        </div>
+
+        <?php if(count($availableVoters) > 0): ?>
+        <form id="votingForm" action="process_ballot.php" method="POST"
+            onsubmit="return confirm('Are you sure you want to cast your vote? This action cannot be undone!')">
+            <input type="hidden" name="action" value="cast">
+            <input type="hidden" name="election_id" value="<?php echo $currentElection['id']; ?>">
+
+            <div class="form-group">
+                <label>Select Your Name *</label>
+                <select name="voter_id" class="form-control" required>
+                    <option value="">-- Choose your name --</option>
+                    <?php foreach($availableVoters as $voter): ?>
+                    <option value="<?php echo $voter['id']; ?>">
+                        <?php echo htmlspecialchars($voter['first_name'] . ' ' . $voter['last_name']); ?> (ID:
+                        <?php echo $voter['voter_id']; ?>)
+                    </option>
                     <?php endforeach; ?>
-                    
-                    <div class="form-group">
-                        <label>Voting Method</label>
-                        <select name="voting_method" class="form-control">
-                            <option value="online">Online Voting</option>
-                            <option value="in_person">In Person</option>
-                            <option value="early">Early Voting</option>
-                        </select>
-                    </div>
-                    
-                    <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px;">
-                        <i class="fas fa-check-circle"></i> Submit Your Vote
-                    </button>
-                </form>
-            <?php else: ?>
-                <div class="alert alert-success">
-                    <i class="fas fa-check-circle"></i> All voters have already cast their votes!
-                </div>
-            <?php endif; ?>
-        </div>
-    <?php else: ?>
-        <div class="card-body">
-            <div class="alert alert-error">
-                <i class="fas fa-exclamation-triangle"></i> No active election at this time.
+                </select>
             </div>
+
+            <?php foreach($candidatesByPosition as $position => $positionCandidates): ?>
+            <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; margin-bottom: 1rem;">
+                <h3 style="margin-bottom: 1rem; color: #2d3748;">
+                    <i class="fas fa-user-check"></i> <?php echo htmlspecialchars($position); ?>
+                </h3>
+                <div class="form-group">
+                    <label>Select your candidate *</label>
+                    <select name="candidate_<?php echo str_replace(' ', '_', $position); ?>" class="form-control"
+                        required>
+                        <option value="">-- Choose candidate --</option>
+                        <?php foreach($positionCandidates as $candidate): ?>
+                        <option value="<?php echo $candidate['id']; ?>">
+                            #<?php echo $candidate['candidate_number']; ?> -
+                            <?php echo htmlspecialchars($candidate['first_name'] . ' ' . $candidate['last_name']); ?>
+                            (<?php echo htmlspecialchars($candidate['party_affiliation'] ?? 'Independent'); ?>)
+                            - "<?php echo htmlspecialchars($candidate['campaign_slogan'] ?? 'Vote wisely'); ?>"
+                        </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </div>
+            <?php endforeach; ?>
+
+            <div class="form-group">
+                <label>Voting Method</label>
+                <select name="voting_method" class="form-control">
+                    <option value="online">Online Voting</option>
+                    <option value="in_person">In Person</option>
+                    <option value="early">Early Voting</option>
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px;">
+                <i class="fas fa-check-circle"></i> Submit Your Vote
+            </button>
+        </form>
+        <?php else: ?>
+        <div class="alert alert-success">
+            <i class="fas fa-check-circle"></i> All voters have already cast their votes!
         </div>
+        <?php endif; ?>
+    </div>
+    <?php else: ?>
+    <div class="card-body">
+        <div class="alert alert-error">
+            <i class="fas fa-exclamation-triangle"></i> No active election at this time.
+        </div>
+    </div>
     <?php endif; ?>
 </div>
 
@@ -162,7 +165,8 @@ $totalVotes = $db->query("SELECT COUNT(*) as total FROM ballots")->fetch()['tota
                 <tr>
                     <td><code><?php echo $ballot['ballot_number']; ?></code></td>
                     <td><?php echo htmlspecialchars($ballot['voter_first'] . ' ' . $ballot['voter_last']); ?></td>
-                    <td><strong><?php echo htmlspecialchars($ballot['cand_first'] . ' ' . $ballot['cand_last']); ?></strong></td>
+                    <td><strong><?php echo htmlspecialchars($ballot['cand_first'] . ' ' . $ballot['cand_last']); ?></strong>
+                    </td>
                     <td><?php echo htmlspecialchars($ballot['position']); ?></td>
                     <td><?php echo ucfirst($ballot['voting_method']); ?></td>
                     <td><?php echo date('M d, Y g:i A', strtotime($ballot['cast_at'])); ?></td>
