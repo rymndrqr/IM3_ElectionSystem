@@ -15,35 +15,45 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['action']) && $_POST['a
         
         // Get all positions from POST data
         $positions_voted = [];
-        foreach($_POST as $key => $value) {
-            if(strpos($key, 'candidate_') === 0 && !empty($value)) {
+        foreach ($_POST as $key => $value) {
+            if (strpos($key, 'candidate_') === 0 && !empty($value)) {
                 $position = str_replace('candidate_', '', $key);
                 $position = str_replace('_', ' ', $position);
                 $positions_voted[$position] = $value;
             }
         }
         
-        if(empty($positions_voted)) {
+        if (empty($positions_voted)) {
             throw new Exception("No candidates selected. Please vote for at least one position.");
         }
-        
-        // Generate unique ballot number
-        $ballot_number = 'BALL' . time() . rand(100, 999);
+
+        // Optional session/reference number for success message only
+        $vote_reference = 'BALL' . strtoupper(bin2hex(random_bytes(5)));
         
         // Cast vote for each position
-        foreach($positions_voted as $position => $candidate_id) {
+        foreach ($positions_voted as $position => $candidate_id) {
             // Check if already voted for this position
             $checkQuery = "SELECT COUNT(*) FROM ballots 
-                          WHERE voter_id = :voter_id AND election_id = :election_id AND position_voted = :position";
+                           WHERE voter_id = :voter_id AND election_id = :election_id AND position_voted = :position";
             $checkStmt = $db->prepare($checkQuery);
             $checkStmt->bindParam(':voter_id', $voter_id);
             $checkStmt->bindParam(':election_id', $election_id);
             $checkStmt->bindParam(':position', $position);
             $checkStmt->execute();
             
-            if($checkStmt->fetchColumn() > 0) {
+            if ($checkStmt->fetchColumn() > 0) {
                 throw new Exception("You have already voted for the position: $position");
             }
+
+            // Generate a unique ballot number for EACH row
+            do {
+                $ballot_number = 'BALL' . strtoupper(bin2hex(random_bytes(6)));
+
+                $existsQuery = "SELECT COUNT(*) FROM ballots WHERE ballot_number = :ballot_number";
+                $existsStmt = $db->prepare($existsQuery);
+                $existsStmt->bindParam(':ballot_number', $ballot_number);
+                $existsStmt->execute();
+            } while ($existsStmt->fetchColumn() > 0);
             
             // Insert ballot
             $query = "INSERT INTO ballots (ballot_number, voter_id, election_id, candidate_id, position_voted, voting_method, ip_address) 
@@ -73,11 +83,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['action']) && $_POST['a
         
         $db->commit();
         
-        // Redirect back to ballots page with success message
-        header("Location: ballots.php?success=Vote cast successfully! Ballot #: $ballot_number");
-        
-    } catch(Exception $e) {
-        $db->rollBack();
+        header("Location: ballots.php?success=" . urlencode("Vote cast successfully! Reference #: $vote_reference"));
+    } catch (Exception $e) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
         header("Location: ballots.php?error=" . urlencode($e->getMessage()));
     }
     exit;
